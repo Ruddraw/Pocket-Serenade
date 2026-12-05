@@ -1,0 +1,12 @@
+# Copy to wrangler.toml (git-ignored) and fill in the KV id from: npx wrangler kv namespace create NOTES
+name = "pikobot"
+main = "src/index.js"
+compatibility_date = "2026-10-01"
+
+kv_namespaces = [{ binding = "NOTES", id = "PASTE-YOUR-KV-NAMESPACE-ID" }]
+
+rules = [{ type = "Text", globs = ["**/*.html"], fallthrough = true }]
+
+[vars]
+TO_NAME = "Sam"  # page heading: "Send a note to Sam"
+# CLOSED_MESSAGE = "Piko is taking a break."  # uncomment + deploy to switch the site off (every link shows this)

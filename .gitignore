@@ -1,0 +1,17 @@
+# Allow-list: everything is ignored unless named here, so photos, backups and test files never get published.
+/*
+!/.gitignore
+!/README.md
+!/LICENSE
+!/cloud/
+!/firmware/
+
+# secrets and per-account config
+cloud/.key
+cloud/wrangler.toml
+cloud/.wrangler/
+cloud/node_modules/
+firmware/config.h
+*.bin
+*.key
+.DS_Store

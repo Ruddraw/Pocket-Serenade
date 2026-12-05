@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Piko Notes</title>
+<style>
+  :root { --bg:#fff7f5; --fg:#2b1d1a; --muted:#8a6f69; --accent:#e8505b; --card:#fff; --line:#f0dcd7; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#1b1414; --fg:#f6e9e6; --muted:#b49a94; --accent:#ff6b75; --card:#261c1c; --line:#3a2b2b; } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.4 -apple-system, system-ui, sans-serif; }
+  main { max-width:440px; margin:0 auto; padding:32px 16px; text-align:center; }
+  h1 { font-size:22px; margin:0 0 4px; }
+  .sub { color:var(--muted); margin:0 0 32px; font-size:14px; }
+  #rec { width:150px; height:150px; border-radius:50%; border:0; background:var(--accent); color:#fff; font-size:18px; font-weight:600; cursor:pointer; box-shadow:0 8px 24px rgba(232,80,91,.35); }
+  #rec.on { animation:pulse 1s infinite; }
+  @keyframes pulse { 50% { transform:scale(.94); } }
+  #timer { font-variant-numeric:tabular-nums; font-size:28px; margin:16px 0 4px; }
+  #status { color:var(--muted); min-height:20px; font-size:14px; }
+  ul { list-style:none; padding:0; margin:32px 0 0; text-align:left; }
+  li { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px 14px; margin-bottom:8px; display:flex; align-items:center; gap:12px; }
+  li audio { flex:1; height:32px; min-width:0; }
+  .meta { font-size:13px; color:var(--muted); white-space:nowrap; }
+  .heard { color:#2e9e5b; font-weight:600; }
+  button:focus-visible, .chip:focus-within { outline:3px solid var(--fg); outline-offset:3px; }
+  h2 { font-size:18px; margin:40px 0 4px; }
+  fieldset { border:0; padding:0; margin:16px 0 0; display:flex; flex-wrap:wrap; gap:8px; justify-content:center; }
+  legend { width:100%; color:var(--muted); font-size:13px; margin-bottom:8px; }
+  .chip { position:relative; padding:8px 12px; border:1px solid var(--line); border-radius:999px; background:var(--card); font-size:14px; cursor:pointer; }
+  .chip input { position:absolute; opacity:0; inset:0; margin:0; cursor:pointer; }
+  .chip:has(input:checked) { background:var(--accent); border-color:var(--accent); color:#fff; }
+  #sendSong { margin-top:16px; padding:12px 24px; border:0; border-radius:999px; background:var(--accent); color:#fff; font-size:16px; font-weight:600; cursor:pointer; }
+  .songlabel { flex:1; min-width:0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Send a note to {{TO}} 💌</h1>
+  <p class="sub">Up to 60 seconds · disappears after 24 hours</p>
+  <button id="rec" aria-label="Record">Tap to record</button>
+  <div id="timer">0:00</div>
+  <div id="status" role="status"></div>
+  <h2>Or send a song 🎵</h2>
+  <p class="sub" style="margin-bottom:0">Piko plays it on its buzzer with a little animation</p>
+  <fieldset id="songs"><legend>Song</legend></fieldset>
+  <fieldset id="anims"><legend>Animation</legend></fieldset>
+  <button id="sendSong">Send song 🎵</button>
+  <div id="songStatus" role="status" style="color:var(--muted);font-size:14px;min-height:20px;margin-top:8px"></div>
+  <ul id="list" aria-label="Notes from the last 24 hours"></ul>
+</main>
+<script>
+const KEY = new URLSearchParams(location.search).get("k") || "";
+const RATE = 16000, MAX_S = 60;
+const $ = (id) => document.getElementById(id);
+let ctx, stream, proc, chunks, started, tick;
+// Order must match SONGS / ANIMS in firmware/songs.h
+const SONGS = ["Für Elise", "Greensleeves", "Canon in D", "Love Me Tender", "Daisy Bell", "Here Comes the Bride"];
+const ANIMS = ["💓 Beating heart", "💕 Floating hearts", "💌 Love letter", "✨ Sparkles · I miss you"];
+
+for (const [box, names, group] of [[$("songs"), SONGS, "song"], [$("anims"), ANIMS, "anim"]])
+  names.forEach((n, i) => {
+    const l = document.createElement("label");
+    l.className = "chip";
+    l.innerHTML = `<input type="radio" name="${group}" value="${i}" ${i ? "" : "checked"}>`;
+    l.append(n);
+    box.append(l);
+  });
+
+$("sendSong").onclick = async () => {
+  const pick = (g) => Number(document.querySelector(`input[name=${g}]:checked`).value);
+  $("songStatus").textContent = "Sending…";
+  const r = await fetch("/songs?k=" + encodeURIComponent(KEY), { method: "POST", body: JSON.stringify({ song: pick("song"), anim: pick("anim") }) });
+  $("songStatus").textContent = r.ok ? "Sent 🎵" : "Couldn't send (" + r.status + ").";
+  load();
+};
+
+$("rec").onclick = () => (proc ? stop() : start());
+
+async function start() {
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  } catch { $("status").textContent = "Microphone permission is needed."; return; }
+  ctx = new (window.AudioContext || window.webkitAudioContext)();
+  const src = ctx.createMediaStreamSource(stream);
+  proc = ctx.createScriptProcessor(4096, 1, 1);
+  chunks = [];
+  proc.onaudioprocess = (e) => chunks.push(new Float32Array(e.inputBuffer.getChannelData(0)));
+  src.connect(proc); proc.connect(ctx.destination);
+  started = Date.now();
+  $("rec").textContent = "Tap to send"; $("rec").classList.add("on"); $("status").textContent = "Recording…";
+  tick = setInterval(() => {
+    const s = Math.floor((Date.now() - started) / 1000);
+    $("timer").textContent = "0:" + String(Math.min(s, MAX_S)).padStart(2, "0");
+    if (s >= MAX_S) stop();
+  }, 200);
+}
+
+async function stop() {
+  clearInterval(tick);
+  proc.disconnect(); stream.getTracks().forEach((t) => t.stop());
+  const inRate = ctx.sampleRate; ctx.close(); proc = null;
+  $("rec").textContent = "Tap to record"; $("rec").classList.remove("on");
+  const pcm = resample(concat(chunks), inRate, RATE).subarray(0, RATE * MAX_S);
+  if (pcm.length < RATE / 2) { $("status").textContent = "Too short — hold on a bit longer."; return; }
+  $("status").textContent = "Sending…";
+  const r = await fetch("/notes?k=" + encodeURIComponent(KEY), { method: "POST", body: wav(pcm) });
+  const b = r.ok && await fetch("/notes/" + (await r.json()).id + "/buzz?k=" + encodeURIComponent(KEY), { method: "POST", body: buzz(pcm) });
+  $("status").textContent = r.ok && b.ok ? "Sent 💌" : "Couldn't send (" + (b.status || r.status) + "). Check your link.";
+  $("timer").textContent = "0:00";
+  load();
+}
+
+function concat(parts) {
+  const out = new Float32Array(parts.reduce((n, p) => n + p.length, 0));
+  let o = 0; for (const p of parts) { out.set(p, o); o += p.length; }
+  return out;
+}
+
+function resample(x, from, to) {
+  if (from === to) return x;
+  const out = new Float32Array(Math.floor(x.length * to / from));
+  for (let i = 0; i < out.length; i++) {
+    const p = i * from / to, j = Math.floor(p), f = p - j;
+    out[i] = x[j] * (1 - f) + (x[j + 1] ?? x[j]) * f;
+  }
+  return out;
+}
+
+// Pikobot only has a buzzer: pitch up x1.3 (same length) so more of the voice lands near its 2-4 kHz
+// resonance, tilt toward highs, then boost hard with soft clipping. Unsigned 8-bit, 16 kHz.
+function buzz(x) {
+  const n = x.length, f = 1.3, G = 512, H = 128;
+  const y = new Float32Array(Math.floor(n / f));
+  for (let i = 0; i < y.length; i++) { const p = i * f, j = Math.floor(p); y[i] = x[j] + ((x[j + 1] ?? x[j]) - x[j]) * (p - j); }
+  const out = new Float32Array(n + G), norm = new Float32Array(n + G);
+  for (let k = 0; k < n; k += H) {
+    const s = Math.floor(k / f);
+    if (s + G > y.length) break;
+    for (let i = 0; i < G; i++) { const w = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / (G - 1)); out[k + i] += y[s + i] * w; norm[k + i] += w; }
+  }
+  const e = new Float32Array(n);
+  let peak = 1e-6, prev = 0;
+  for (let i = 0; i < n; i++) { const v = out[i] / Math.max(norm[i], 1e-3); e[i] = v - 0.9 * prev; prev = v; peak = Math.max(peak, Math.abs(e[i])); }
+  const u = new Uint8Array(n);
+  for (let i = 0; i < n; i++) u[i] = Math.round(127.5 + 127.5 * Math.tanh(e[i] / peak * 30));
+  return u;
+}
+
+function wav(pcm) {
+  const b = new DataView(new ArrayBuffer(44 + pcm.length * 2));
+  const s = (o, t) => [...t].forEach((c, i) => b.setUint8(o + i, c.charCodeAt(0)));
+  s(0, "RIFF"); b.setUint32(4, 36 + pcm.length * 2, true); s(8, "WAVE");
+  s(12, "fmt "); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true);
+  b.setUint32(24, RATE, true); b.setUint32(28, RATE * 2, true); b.setUint16(32, 2, true); b.setUint16(34, 16, true);
+  s(36, "data"); b.setUint32(40, pcm.length * 2, true);
+  pcm.forEach((v, i) => b.setInt16(44 + i * 2, Math.max(-1, Math.min(1, v)) * 0x7fff, true));
+  return b.buffer;
+}
+
+function ago(t) {
+  const m = Math.floor((Date.now() - t) / 60000);
+  return m < 1 ? "just now" : m < 60 ? m + "m ago" : Math.floor(m / 60) + "h ago";
+}
+
+async function load() {
+  const r = await fetch("/notes?k=" + encodeURIComponent(KEY));
+  if (!r.ok) { $("status").textContent = "This link is missing its key."; return; }
+  const notes = await r.json();
+  $("list").innerHTML = "";
+  for (const n of notes.reverse()) {
+    const li = document.createElement("li");
+    let a;
+    if (n.song != null) {
+      a = document.createElement("span");
+      a.className = "songlabel";
+      a.textContent = "🎵 " + (SONGS[n.song] || "Song") + " · " + (ANIMS[n.anim] || "").split(" ")[0];
+    } else {
+      a = document.createElement("audio");
+      a.controls = true; a.preload = "none"; a.src = "/notes/" + n.id + "?k=" + encodeURIComponent(KEY);
+    }
+    const meta = document.createElement("span");
+    meta.className = "meta";
+    meta.innerHTML = ago(n.t) + (n.heard ? ' · <span class="heard">heard ✓</span>' : " · not yet");
+    li.append(a, meta); $("list").append(li);
+  }
+}
+load(); setInterval(load, 30000);
+</script>
+</body>
+</html>
