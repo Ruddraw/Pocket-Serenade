@@ -4,7 +4,7 @@
 // --- Your relay (see README, step 1) ---
 #define PIKO_URL "https://YOUR-WORKER.YOUR-SUBDOMAIN.workers.dev"  // printed by `npx wrangler deploy`
 #define PIKO_KEY "same-value-you-gave-wrangler-secret-put-KEY"
-#define PIKO_SENDER "Alex"  // who sends the notes; shown on screen: "1 NEW from Alex"
+#define PIKO_SENDER "SENDER-NAME"  // the person who sends you notes; shown on screen: "1 NEW from SENDER-NAME"
 
 // --- Your hardware (defaults = stock PikoBot, ESP32-C3) ---
 #define PIKO_TAP 1               // touch sensor or button GPIO

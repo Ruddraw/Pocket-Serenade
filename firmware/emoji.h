@@ -1,4 +1,4 @@
-// Pixel-art emoji for her messages, 11x11, '#' = lit pixel. The order must match EMOJI in cloud/src/page.html.
+// Pixel-art emoji for messages, 11x11, '#' = lit pixel. The order must match EMOJI in cloud/src/page.html.
 #pragma once
 #include <U8g2lib.h>
 

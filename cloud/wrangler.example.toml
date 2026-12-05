@@ -8,5 +8,5 @@ kv_namespaces = [{ binding = "NOTES", id = "PASTE-YOUR-KV-NAMESPACE-ID" }]
 rules = [{ type = "Text", globs = ["**/*.html"], fallthrough = true }]
 
 [vars]
-TO_NAME = "Sam"  # page heading: "Send a note to Sam"
+TO_NAME = "YOUR-NAME"  # your name, shown on their page: "Send a note to YOUR-NAME"
 # CLOSED_MESSAGE = "Piko is taking a break."  # uncomment + deploy to switch the site off (every link shows this)

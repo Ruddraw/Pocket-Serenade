@@ -3,7 +3,7 @@
 //   "index"   -> JSON [{id, t, song?, anim?}]  list of notes; only uploads write it, so the bot's polling costs reads, never lists
 //                song entries have no audio: the bot plays the melody itself; optional text (<=280 chars) shows after it
 //   "n:<id>"  -> WAV bytes (16 kHz, 16-bit, mono)
-//   "b:<id>"  -> 8-bit buzzer-tuned copy (pitch x1.3, boosted), made on her phone so the bot just plays it
+//   "b:<id>"  -> 8-bit buzzer-tuned copy (pitch x1.3, boosted), made on the sender's phone so the bot just plays it
 //   "h:<id>"  -> ms timestamp of the first play (separate key so "heard" never races an upload on the index)
 import page from "./page.html";
 

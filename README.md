@@ -60,7 +60,7 @@ npx wrangler kv namespace create NOTES      # prints an id like 5f0c...; copy it
 
 cp wrangler.example.toml wrangler.toml      # then edit wrangler.toml:
                                             #   id      = the KV id you just copied
-                                            #   TO_NAME = your name (page heading: "Send a note to Sam")
+                                            #   TO_NAME = your name (their page says "Send a note to <your name>")
                                             #   name    = any worker name; it becomes part of the URL
 
 openssl rand -hex 12                        # prints your secret key; save it somewhere safe
@@ -85,7 +85,7 @@ Edit `config.h`:
 
 - `PIKO_URL`: the URL from `wrangler deploy`, without `?k=`
 - `PIKO_KEY`: your secret key
-- `PIKO_SENDER`: their name. The screen shows "2 NEW from Alex".
+- `PIKO_SENDER`: the name of the person sending you notes. The screen shows "2 NEW from <their name>".
 - **Hardware:** the defaults match a stock PikoBot. For your own board, set:
 
 | Setting | What it is |
@@ -149,7 +149,7 @@ The device remembers it from then on. If it ever can't connect, it opens `PIKO-S
 ## Using it
 
 **On the gadget**
-- **Idle screen:** shows "2 NEW from Alex" when something is waiting, "2 from Alex – tap to replay" once heard.
+- **Idle screen:** shows "2 NEW from <their name>" when something is waiting, "2 from <their name> – tap to replay" once heard.
 - **Tap:** plays the oldest unheard note first, then cycles through the rest.
 - **Long message:** shows 4 lines at a time. Tap for the next page, or wait 30 s.
 - **OFFLINE:** shows after 3 failed checks in a row; it keeps retrying every 10 s.

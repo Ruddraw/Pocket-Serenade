@@ -158,7 +158,7 @@ void playSong(int song, int anim) {
 bool tapDown() { return digitalRead(TAP) == (PIKO_TAP_ACTIVE_LOW ? LOW : HIGH); }
 bool tapped() { return tapDown() || Serial.read() == 't'; }
 
-// Word-wraps her message, 4 lines per page; a tap (or 30 s) turns the page.
+// Word-wraps the message, 4 lines per page; a tap (or 30 s) turns the page.
 void showText(const String &raw) {
   // Known emoji become a marker byte (0x80 + index) plus a 0x7F filler, so each takes 2 of the 21 columns; other non-ASCII is dropped
   String s;
