@@ -1,4 +1,4 @@
-# Piko Notes
+# Pocket Serenade
 
 Turn an ESP32 desk gadget with a small screen and a buzzer into a long-distance love-note box.
 
@@ -51,8 +51,8 @@ with the person it's for.
 ## 1. Set up the cloud relay (once, about 10 minutes)
 
 ```sh
-git clone https://github.com/Ruddraw/piko-notes.git
-cd piko-notes/cloud
+git clone https://github.com/Ruddraw/Pocket-Serenade.git
+cd Pocket-Serenade/cloud
 
 npx wrangler login                          # opens the browser; sign in to Cloudflare and click Allow
 npx wrangler whoami                         # check this shows YOUR account before going on

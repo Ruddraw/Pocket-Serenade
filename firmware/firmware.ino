@@ -1,4 +1,4 @@
-// Piko Notes: polls the Cloudflare relay for notes, chimes on new ones, and plays one per tap
+// Pocket Serenade: polls the Cloudflare relay for notes, chimes on new ones, and plays one per tap
 // (a song + animation + message, or a voice note through the buzzer).
 // Setup: copy config.example.h to config.h and fill it in; flashing steps are in the README.
 #include <WiFi.h>

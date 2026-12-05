@@ -94,7 +94,7 @@ async function saveIndex(env, notes) {
 function closedPage(msg) {
   const safe = msg.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   return new Response(
-    `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Piko Notes</title>` +
+    `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Pocket Serenade</title>` +
       `<style>:root{color-scheme:light dark}body{margin:0;min-height:100vh;display:grid;place-items:center;font:18px/1.5 system-ui,sans-serif}p{max-width:440px;padding:32px 16px;text-align:center}</style><p>${safe}</p>`,
     { status: 410, headers: { "content-type": "text/html; charset=utf-8" } },
   );
